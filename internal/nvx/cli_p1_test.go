@@ -27,7 +27,7 @@ func TestExplicitCLIWillNotRepairOnHelpOrDownloadInAgentMode(t *testing.T) {
 	} {
 		cmd := execCommandForTest(exe, tt.args...)
 		cmd.Dir = project
-		cmd.Env = append(os.Environ(), "NVX_HOME="+home, "NVX_YES=true")
+		cmd.Env = append(os.Environ(), "NVX_HOME="+home, "HOME="+home, "USERPROFILE="+home, "SHELL=/bin/bash", "NVX_YES=true")
 		out, err := cmd.CombinedOutput()
 		got := 0
 		if e, ok := err.(*exec.ExitError); ok {
