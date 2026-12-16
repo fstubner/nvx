@@ -30,7 +30,9 @@ Key areas:
 
 ## Prerequisites
 
-- Go **1.23 or newer** (releases build with 1.26.6, which `go.mod` names as the toolchain).
+- Go **1.23 or newer** for the source. Use **Go 1.26.12** to match CI and
+  release builds. With automatic toolchain selection, `go.mod` requests this
+  version when the local toolchain is older. Check with `go version`.
 - To exercise sandboxing locally you need the platform primitives:
   - **Linux** needs kernel 5.13+ (Landlock) and `iproute2` (network namespace).
   - **macOS** needs `/usr/bin/sandbox-exec`.

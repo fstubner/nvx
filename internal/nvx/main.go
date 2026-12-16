@@ -333,6 +333,12 @@ func Main() {
 		LogSuccess("Sandbox cleanup complete.")
 
 	case "doctor":
+		for _, arg := range os.Args[2:] {
+			if arg == "--help" || arg == "-h" {
+				fmt.Print(commandHelpText(command))
+				return
+			}
+		}
 		os.Exit(runDoctor(nvxHome, doctorFixRequested(os.Args[2:])))
 
 	case "report":
@@ -1279,6 +1285,10 @@ func runUse(query string, nvxHome string, shell string, viaIntegration bool) int
 		return 1
 	}
 	if err != nil {
+		if agentModeFlag {
+			LogWarn("%s %s is not installed. Run nvx install explicitly before switching.", display, version)
+			return exitRefused
+		}
 		// Looked up before offering. `nvx use 99` offered to download and
 		// install Node.js 99, which does not exist, and only the install that
 		// followed said so.
@@ -1564,7 +1574,7 @@ function nvx
     if contains -- "$argv[1]" use auto
         set -l __nvx_out (command %s $argv --shell=fish)
         set -l __nvx_status $status
-        if test -n "$__nvx_out"
+        if test $__nvx_status -eq 0; and test -n "$__nvx_out"
             printf '%%s\n' $__nvx_out | source
         end
         return $__nvx_status
@@ -1586,7 +1596,7 @@ __nvx_auto
 	if shell == "bash" || shell == "zsh" {
 		return prepend + fmt.Sprintf(`export NVX_SHELL_INTEGRATION=1
 __nvx_shell_type() {
-    if [ -n "$ZSH_VERSION" ]; then
+    if [ -n "${ZSH_VERSION-}" ]; then
         echo "zsh"
     else
         echo "bash"
@@ -1594,10 +1604,10 @@ __nvx_shell_type() {
 }
 
 nvx() {
-    local cmd="$1"
+    local cmd="${1-}"
     if [ "$cmd" = "use" ] || [ "$cmd" = "auto" ]; then
         local stdout
-        stdout=$(%s "$@" --shell="$(__nvx_shell_type)")
+        stdout=$(%s "$@" --shell="$(__nvx_shell_type)") || return $?
         if [ -n "$stdout" ]; then
             eval "$stdout"
         fi
@@ -1608,7 +1618,7 @@ nvx() {
 
 nvx_prompt_hook() {
     local exit_code=$?
-    if [ "$PWD" != "$__nvx_last_pwd" ]; then
+    if [ "$PWD" != "${__nvx_last_pwd-}" ]; then
         export __nvx_last_pwd="$PWD"
         local stdout
         stdout=$(%s auto --shell="$(__nvx_shell_type)")
@@ -1619,7 +1629,7 @@ nvx_prompt_hook() {
     return $exit_code
 }
 
-if [[ -n "$ZSH_VERSION" ]]; then
+if [[ -n "${ZSH_VERSION-}" ]]; then
     # Optimize using native zsh chpwd hook instead of prompt command
     nvx_chpwd_hook() {
         local stdout
@@ -1634,9 +1644,9 @@ if [[ -n "$ZSH_VERSION" ]]; then
     # project would keep the default version until the first cd. bash switches
     # on its first prompt; run the hook once here to match.
     nvx_chpwd_hook
-elif [[ -n "$BASH_VERSION" ]]; then
-    if [[ ! "$PROMPT_COMMAND" =~ nvx_prompt_hook ]]; then
-        PROMPT_COMMAND="nvx_prompt_hook; $PROMPT_COMMAND"
+elif [[ -n "${BASH_VERSION-}" ]]; then
+    if [[ ! "${PROMPT_COMMAND-}" =~ nvx_prompt_hook ]]; then
+        PROMPT_COMMAND="nvx_prompt_hook; ${PROMPT_COMMAND-}"
     fi
 fi
 `, qexe, qexe, qexe, qexe)
@@ -1675,6 +1685,9 @@ function nvx {
     $cmd = $args[0]
     if ($cmd -eq "use" -or $cmd -eq "auto") {
         $stdout = __nvx_call @args --shell=powershell
+        if ($LASTEXITCODE -ne 0) {
+            throw "nvx $cmd failed (exit $LASTEXITCODE)."
+        }
         if ($stdout) {
             $stdout | Out-String | Invoke-Expression
         }
@@ -1767,6 +1780,10 @@ func runAuto(nvxHome string, shell string) int {
 			continue
 		}
 		if rerr != nil {
+			if agentModeFlag {
+				LogWarn("[nvx] %s %s is not installed. Run nvx install explicitly before switching.", display, query)
+				return exitRefused
+			}
 			promptMsg := fmt.Sprintf("Directory requires %s %s (from %s), but it is not installed. Install it now?", display, query, filepath.Base(sourceFile))
 			if PromptYesNo(promptMsg) {
 				if ierr := provider.Install(query, nvxHome); ierr != nil {
@@ -1903,12 +1920,12 @@ var (
 // askCheck, which records the answer.
 func PromptYesNo(message string) bool {
 	hint := genericDenialHint
-	if yesFlag || nvxYesSet() {
-		return true
-	}
 	if agentModeFlag {
 		LogWarn("--agent-mode is set, so nvx refuses instead of asking: %s", message)
 		return false
+	}
+	if yesFlag || nvxYesSet() {
+		return true
 	}
 	if os.Getenv("NVX_NONINTERACTIVE") == "true" || os.Getenv("NVX_NONINTERACTIVE") == "1" {
 		LogWarn("Non-interactive environment: denying prompt. %s Prompt was: %s", hint, message)

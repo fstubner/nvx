@@ -945,3 +945,21 @@ escalation caused by nvx.
 
 Out of scope are vulnerabilities in Node.js or other managed runtimes
 themselves, in npm packages, or in the operating system's sandbox primitives.
+
+## Verify release checksums independently
+
+For releases that include both `SHASUMS256.txt` and
+`SHASUMS256.txt.sigstore.json`, download the two assets from the same
+release. With a GitHub CLI version that supports attestation bundles, verify
+the checksum manifest before comparing a downloaded binary with its digest:
+
+~~~sh
+gh attestation verify SHASUMS256.txt \
+  --bundle SHASUMS256.txt.sigstore.json \
+  --repo fstubner/nvx \
+  --signer-workflow fstubner/nvx/.github/workflows/release.yml
+~~~
+
+Compare your binary's SHA-256 with its entry in the verified manifest. The
+bundle authenticates the manifest, not an arbitrary file with the same name.
+Windows Authenticode and the separate per-binary build attestations still apply.
