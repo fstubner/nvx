@@ -244,6 +244,25 @@ jobs:
             dist/nvx-darwin-arm64
             dist/nvx.exe
 
+      - name: Sign the checksum manifest with a detached attestation
+        id: checksum-attestation
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/SHASUMS256.txt
+          push-to-registry: false
+
+      - name: Stage and verify the checksum manifest bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.checksum-attestation.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          cp "$BUNDLE" dist/SHASUMS256.txt.sigstore.json
+          gh attestation verify dist/SHASUMS256.txt \
+            --bundle dist/SHASUMS256.txt.sigstore.json \
+            --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
+
       # An SBOM because procurement asks for one, and because for this project
       # the answer is the interesting part: go.mod declares no third-party
       # requirements and go.sum is empty, so the document lists the Go standard
@@ -305,4 +324,5 @@ jobs:
             dist/nvx.exe
             dist/nvx.exe.sha256
             dist/SHASUMS256.txt
+            dist/SHASUMS256.txt.sigstore.json
             dist/nvx.spdx.json

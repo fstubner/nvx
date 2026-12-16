@@ -25,7 +25,7 @@ On macOS files outside your home directory stay readable, and the
 **You do not change how you run anything.** nvx installs shims on `PATH`, so
 `npm install` is still `npm install`, contained when it runs code you did not
 write. Wrappers such as srt and sfw need a prefix, and agent sandboxes cover only
-the commands their own agent runs. nvx contains the install whoever runs it: you,
+the commands their own agent runs. When those tools resolve the shims on PATH, nvx contains the install whoever runs it: you,
 your agent, your editor or an MCP client.
 
 **A prompt never widens the sandbox.** An agent that drives a terminal can answer
