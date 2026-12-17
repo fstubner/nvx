@@ -1,0 +1,69 @@
+name: nvx macOS 0.8.1 diagnostic
+on:
+  push:
+    branches: [ci/nvx-macos-081-check]
+    paths: [.github/workflows/nvx-macos-081-diagnostic.yml]
+permissions:
+  contents: read
+jobs:
+  fresh-install:
+    name: Native smoke (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 18
+    steps:
+      - name: Verify native runner startup
+        run: |
+          sw_vers
+          uname -m
+      - name: Check out the exact candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: '885e58d30cf61a61f72cee7cbc57f348b89edca0'
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '24'
+      - name: Build candidate and test fresh offline npm installation
+        shell: bash
+        env:
+          CGO_ENABLED: '0'
+          GOTOOLCHAIN: local
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "885e58d30cf61a61f72cee7cbc57f348b89edca0"
+          test "$(go env GOOS)" = darwin
+          test "$(node -p 'process.platform')" = darwin
+          case "$(uname -m):$(node -p 'process.arch')" in
+            arm64:arm64) arch=arm64 ;;
+            x86_64:x64) arch=x64 ;;
+            *) echo "Node and the runner disagree on architecture" >&2; exit 1 ;;
+          esac
+          stage="$(mktemp -d "$RUNNER_TEMP/nvx-darwin.XXXXXX")"
+          platform="$stage/nvx-darwin-$arch"
+          wrapper="$stage/nvx"
+          cp -R "npm/nvx-darwin-$arch" "$platform"
+          cp -R npm/nvx "$wrapper"
+          mkdir -p "$stage/packs" "$platform/bin" "$stage/home"
+          go mod verify
+          go build -trimpath -ldflags '-s -w -X github.com/fstubner/nvx/internal/nvx.appVersion=0.8.1' -o "$platform/bin/nvx" ./cmd/nvx
+          file "$platform/bin/nvx"
+          shasum -a 256 "$platform/bin/nvx"
+          export HOME="$stage/home"
+          export npm_config_cache="$stage/cache"
+          npm pack "$platform" --offline --ignore-scripts --pack-destination "$stage/packs"
+          npm pack "$wrapper" --offline --ignore-scripts --pack-destination "$stage/packs"
+          npm install --global --prefix "$stage/prefix" --offline --ignore-scripts --no-audit --no-fund "$stage/packs/"*.tgz
+          "$platform/bin/nvx" --version | tee "$stage/direct-version"
+          "$stage/prefix/bin/nvx" --version | tee "$stage/wrapped-version"
+          cmp "$stage/direct-version" "$stage/wrapped-version"
+          grep -F '0.8.1' "$stage/wrapped-version"
+          "$stage/prefix/bin/nvx" --help > "$stage/help"
+          test -s "$stage/help"
