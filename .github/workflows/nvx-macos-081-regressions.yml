@@ -1,0 +1,50 @@
+name: nvx macOS release regressions
+on:
+  push:
+    branches: [ci/nvx-macos-081-check]
+    paths: [.github/workflows/nvx-macos-081-regressions.yml]
+permissions:
+  contents: read
+jobs:
+  macos-release-regressions:
+    name: Release regressions (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 18
+    steps:
+      - name: Check out the exact candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: '885e58d30cf61a61f72cee7cbc57f348b89edca0'
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '24'
+      - name: Compile all packages and verify source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "885e58d30cf61a61f72cee7cbc57f348b89edca0"
+          go mod verify
+          go build ./...
+      - name: Version resolution, npm prefix, shims and lockfile regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          go test -count=1 -race -v -run '^(TestUseWithNoArgumentReadsTheProjectVersionFile|TestProjectVersionSpecsReadTheFilesAutoReads|TestNvmAliasesResolveAgainstWhatIsInstalled|TestIgnoredVersionFilesAreNamed|TestEachLockfileFormatListsWhatItInstalls|TestPnpmEnvironmentDocumentIsRead|TestBunBinaryLockfileIsNamedAsUnread|TestYAMLSubset|TestPackagesFromLockfileV3|TestPackagesFromLockfileV3SkipsTheRootEntry|TestPackagesFromLockfileV1StillNests|TestVerificationFindsTheLockfileFromASubdirectory|TestPackagesFromLockfileUseTheAliasTarget|TestVersionQueryResolvesToSomethingCheckable|TestTheShimRunsTheVersionTheProjectPins|TestTheVersionFileSearchStopsAtHome|TestTheShimRunsTheDefaultWhenThePinIsNotInstalled|TestUseMakesTheNpmGlobalDirectoryItPointsAt|TestTheShimGivesNpmThePrefixTheIntegrationSets|TestTheShimLeavesAChosenNpmPrefixAlone|TestTheNpmShimStartsNpmWithThePrefix)$' ./internal/nvx | tee "$RUNNER_TEMP/nvx-darwin-regressions.log"
+          test "$(grep -c '^--- PASS: Test' "$RUNNER_TEMP/nvx-darwin-regressions.log")" -eq 21
+      - name: POSIX installer profile, download integrity and wrapper
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh scripts/test-install-profile.sh
+          sh scripts/test-install-download.sh
+          sh scripts/test-npm-wrapper.sh
+          bash scripts/release/lib_test.sh
