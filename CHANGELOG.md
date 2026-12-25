@@ -7,7 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.8.0]
+## [0.8.1]
+
+This candidate includes the changes from the unpublished 0.8.0 draft. If
+you use 0.7.0, read "Upgrading from 0.7.0" below before you update.
+
+### Security
+
+* Build and scan with Go 1.26.12. This includes fixes for
+  [GO-2026-6809](https://pkg.go.dev/vuln/GO-2026-6809) in `crypto/x509`
+  and [GO-2026-6859](https://pkg.go.dev/vuln/GO-2026-6859) in `net/http`,
+  plus the [December standard library fixes](https://go.dev/doc/devel/release#go1.26.12).
+
+## [0.8.0] - cut, never published
 
 This release stops nvx asking questions an agent could answer, closes a set of
 sandbox and check gaps that 0.7.0 shipped with, and makes pnpm, yarn and bun

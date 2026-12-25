@@ -17,8 +17,8 @@ import (
 func TestTheZshSnippetRunsTheHookOnceAtLoad(t *testing.T) {
 	script := envScript("zsh", "/opt/nvx", "/home/u/.nvx/bin")
 
-	start := strings.Index(script, `if [[ -n "$ZSH_VERSION" ]]; then`)
-	end := strings.Index(script, "elif [[ -n \"$BASH_VERSION\" ]]")
+	start := strings.Index(script, `if [[ -n "${ZSH_VERSION-}" ]]; then`)
+	end := strings.Index(script, "elif [[ -n \"${BASH_VERSION-}\" ]]")
 	if start < 0 || end < start {
 		t.Fatalf("could not find the zsh branch in:\n%s", script)
 	}

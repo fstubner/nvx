@@ -20,7 +20,7 @@ export const changelogOgDescription = `Versioned ${meta.siteName} release notes 
 // Keyed by tag, exactly as the release is named on GitHub. Each line is taken
 // from that version's own CHANGELOG entry rather than written from memory.
 //
-// 0.5.5 and 0.5.7 are deliberately absent: CHANGELOG.md records both as "cut,
+// 0.5.5, 0.5.7 and 0.8.0 are deliberately absent: CHANGELOG.md records them as "cut,
 // never published", so there is no release for a summary to sit above.
 // The surfaces this product actually has, for the auto-summary.
 //
@@ -38,8 +38,8 @@ export const changelogSurfaces: ChangelogSurface[] = [
 ];
 
 export const releaseSummaries: Record<string, string> = {
-  'v0.8.0':
-    'Security release. Closes three ways code could get out of the 0.7.0 sandbox or run as you, and makes widening the sandbox a command you run yourself. Agent mode refuses instead of approving, every .env is hidden on all three systems, and installs use the exact lockfile nvx checked.',
+  'v0.8.1':
+    'Updates Go to 1.26.12 and includes the sandbox and install checks from the unpublished 0.8.0 draft. If you use 0.7.0, review the upgrade notes before updating.',
   'v0.7.0':
     'The first Authenticode-signed release, and nvx is on npm. pnpm installs inside the Windows sandbox, nvx setup takes seconds, and the pre-install checks cover every package an npm install brings in.',
   'v0.6.0':
